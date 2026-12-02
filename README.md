@@ -3,12 +3,12 @@ Finding Network Motifs in an Email Network
 
 ## Group
 
-| # | Roll number | Section |
-|---|---|---|
-| 1 | `25P-0718` | A |
-| 2 | `25P-0635` | A |
-| 3 | `25I-0566` | B |
-| 4 | `25I-1015` | B |
+| # | Name | Roll number | Section |
+|---|---|---|---|
+| 1 | Muhammad Saleh | `25P-0718` | A |
+| 2 | Muhammad Aakif Hussain | `25P-0635` | A |
+| 3 | Tasmeet Zahra Khan | `25I-0566` | B |
+| 4 | Zainub Rehan | `25I-1015` | B |
 
 ## R and derived parameters
 
@@ -153,25 +153,25 @@ indistinguishable from a random network of its size.
 
 ## Contributions
 
-- **Member 1 (`25P-0718`, Section A):** 
+- **Muhammad Saleh (`25P-0718`, Section A — Group Leader):** 
   - Designed the overall project structure and repository workflow.
   - Implemented the data loading and cleaning pipeline (`load_raw_edges`, `load_labels`, `clean_edges`), stripping self-loops and duplicate edges.
   - Developed the Top-20 department ranking algorithm and group parameter derivation formulas ($R = 2934$, pair index $84 \to (4, 19)$, random networks, swap multiplier).
   - Built the department induced subgraph extraction module (Task T1 & T2).
 
-- **Member 2 (`25P-0635`, Section A):** 
+- **Muhammad Aakif Hussain (`25P-0635`, Section A):** 
   - Implemented the 6-bit binary triad configuration encoding and canonical minimization over all $3! = 6$ permutations in $S_3$ (`src/triad.py`).
   - Mapped the 16 orbits to the 13 connected canonical classes (Task T3).
   - Authored the step-by-step mathematical hand-worked example for nodes `(0, 1, 18)` deriving canonical code 7 $\to$ Class 3.
   - Contributed to presentation slides for the problem definition and canonical orbit theory.
 
-- **Member 3 (`25I-0566`, Section B):** 
+- **Tasmeet Zahra Khan (`25I-0566`, Section B):** 
   - Implemented the efficient neighbor-pair enumeration algorithm (`src/count.py`) avoiding $O(V^3)$ brute force, enabling millisecond census computation.
   - Built the 13-class triad census counter (`triad_census`) and validated against `nx.triadic_census` cross-checks (Task T4).
   - Wrote the comprehensive automated unit test suite (`src/test_project.py`) verifying classification, relabel invariance, and degree preservation.
   - Co-authored the comparative communication structure analysis for Task T8.
 
-- **Member 4 (`25I-1015`, Section B):** 
+- **Zainub Rehan (`25I-1015`, Section B):** 
   - Implemented the double-edge swap null-model sampling algorithm with strict rejection conditions (`src/randomize.py`).
   - Implemented degree-sequence tracking and rigorous assertions (`assert_degrees_preserved`) ensuring exact in- and out-degree preservation (Task T5).
   - Developed the statistical $Z$-score engine with population standard deviation and motif/anti-motif classification (Task T6).

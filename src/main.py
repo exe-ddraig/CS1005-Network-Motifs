@@ -18,6 +18,16 @@ LABELS_FILE = os.path.join(DATA_DIR, "email-Eu-core-department-labels.txt")
 # ---------------------------------------------------------------------
 # GROUP PARAMETERS -- members' last-4-digit roll numbers
 # ---------------------------------------------------------------------
+# Members          : Muhammad Saleh (25P-0718), Muhammad Aakif Hussain (25P-0635),
+#                    Tasmeet Zahra Khan (25I-0566), Zainub Rehan (25I-1015)
+# R                = 718 + 635 + 566 + 1015 = 2934
+# Pair index       = R mod 190 = 84 -> (i=4, j=19)
+# Department A     = top20[4]  -> Dept 1  (65 nodes, 502 edges)
+# Department B     = top20[19] -> Dept 20 (14 nodes,  70 edges)
+# Random networks  = 20 + (R mod 31) = 40
+# Swap multiplier  = 5 + (R mod 6)   = 5
+# Swap attempts    = Dept 1: 5 * 502 = 2510 | Dept 20: 5 * 70 = 350
+# Random seed      = R = 2934
 MEMBER_ROLL_SUFFIXES = [718, 635, 566, 1015]
 R = sum(MEMBER_ROLL_SUFFIXES)
 
@@ -337,7 +347,7 @@ def _render_png_motif_chart(zA, zB, deptA, deptB, R, out_path):
     draw.text((leg_x + 160, leg_y + 8), f"Dept B (Dept {deptB})", fill=(30, 41, 59))
 
     # Axis Labels
-    draw.text((20, height // 2 - 30), "Z-Score", fill=(30, 41, 59))
+    draw.text((8, height // 2 - 30), "Z-Score", fill=(30, 41, 59))
     draw.text((width // 2 - 60, height - 35), "Triad Class (1 to 13)", fill=(30, 41, 59))
 
     img.save(out_path)
@@ -354,170 +364,6 @@ def make_chart(zA, zB, deptA, deptB, R, out_path):
 
     _render_png_motif_chart(zA, zB, deptA, deptB, R, png_path)
     print(f"[SAVED] High-Res PNG Chart: {png_path}")
-
-
-def make_raw_census_chart(censusA, censusB, deptA, deptB, R, out_svg, out_png):
-    """
-    Additional Insight Chart: Raw Triad Census comparison.
-    Shows WHY raw counts alone are misleading (e.g. Class 3 is huge in count
-    but neutral in Z-score, while Class 13 is smaller in count but a huge motif).
-    """
-    classes = list(range(1, NUM_CLASSES + 1))
-    valsA = [censusA[k] for k in classes]
-    valsB = [censusB[k] for k in classes]
-    max_val = max(valsA + valsB)
-
-    width, height = 1200, 600
-    top, bottom, left, right = 95, 80, 85, 50
-    pw = width - left - right
-    ph = height - top - bottom
-
-    def y_coord(val):
-        return top + ph * (1.0 - (val / (max_val * 1.1)))
-
-    y0 = y_coord(0)
-
-    # 1. SVG
-    svg = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" style="background:#ffffff; font-family:\'Segoe UI\', Roboto, Arial, sans-serif;">',
-        f'  <rect x="{left}" y="{top}" width="{pw}" height="{ph}" fill="#fcfcfd" stroke="#d1d5db" rx="4" />',
-        f'  <text x="{width/2}" y="40" text-anchor="middle" font-size="22" font-weight="700" fill="#1e293b">Raw Triad Census Comparison: Dept {deptA} vs Dept {deptB}</text>',
-        f'  <text x="{width/2}" y="66" text-anchor="middle" font-size="14" fill="#64748b">Empirical Counts N(G) — Illustrates why raw counting alone is misleading</text>',
-    ]
-
-    for tick in range(0, int(max_val * 1.1) + 1, 250):
-        y = y_coord(tick)
-        svg.append(f'  <line x1="{left}" y1="{y:.1f}" x2="{width-right}" y2="{y:.1f}" stroke="#f1f5f9" />')
-        svg.append(f'  <text x="{left-12}" y="{y+4:.1f}" text-anchor="end" font-size="12" fill="#64748b">{tick}</text>')
-
-    gw = pw / len(classes)
-    bw = gw * 0.36
-    for idx, c in enumerate(classes):
-        cx = left + (idx + 0.5) * gw
-        xA = cx - bw - 1
-        xB = cx + 1
-        yA = y_coord(valsA[idx])
-        yB = y_coord(valsB[idx])
-
-        svg.append(f'  <rect x="{xA:.1f}" y="{yA:.1f}" width="{bw:.1f}" height="{y0 - yA:.1f}" fill="#3b82f6" rx="2" />')
-        svg.append(f'  <rect x="{xB:.1f}" y="{yB:.1f}" width="{bw:.1f}" height="{y0 - yB:.1f}" fill="#f87171" rx="2" />')
-        svg.append(f'  <text x="{cx:.1f}" y="{height-bottom+24}" text-anchor="middle" font-size="12" font-weight="600" fill="#1e293b">C{c}</text>')
-
-    svg.extend([
-        f'  <text x="26" y="{height/2}" text-anchor="middle" transform="rotate(-90 26 {height/2})" font-size="15" font-weight="700" fill="#1e293b">Raw Count N(G)</text>',
-        f'  <text x="{left + pw/2}" y="{height-22}" text-anchor="middle" font-size="15" font-weight="700" fill="#1e293b">Triad Class (1 to 13)</text>',
-        f'</svg>'
-    ])
-
-    with open(out_svg, "w", encoding="utf-8") as f:
-        f.write("\n".join(svg))
-    print(f"[SAVED] Raw Census SVG   : {out_svg}")
-
-    # 2. PNG
-    try:
-        from PIL import Image, ImageDraw
-        img = Image.new("RGB", (width, height), (255, 255, 255))
-        draw = ImageDraw.Draw(img)
-        draw.rectangle([(left, top), (width - right, height - bottom)], fill=(252, 252, 253), outline=(209, 213, 219))
-        draw.text((width // 2 - 220, 22), f"Raw Triad Census Comparison: Dept {deptA} vs Dept {deptB}", fill=(30, 41, 59))
-        draw.text((width // 2 - 250, 50), "Empirical Counts N(G) - Illustrates why raw counting alone is misleading", fill=(100, 116, 139))
-        for tick in range(0, int(max_val * 1.1) + 1, 250):
-            y = y_coord(tick)
-            draw.line([(left, y), (width - right, y)], fill=(241, 245, 249))
-            draw.text((left - 40, y - 6), f"{tick:4d}", fill=(100, 116, 139))
-        colA = (59, 130, 246)
-        colB = (248, 113, 113)
-        for idx, c in enumerate(classes):
-            cx = left + (idx + 0.5) * gw
-            xA = cx - bw - 1
-            xB = cx + 1
-            yA = y_coord(valsA[idx])
-            yB = y_coord(valsB[idx])
-            draw.rectangle([(xA, yA), (xA + bw, y0)], fill=colA)
-            draw.rectangle([(xB, yB), (xB + bw, y0)], fill=colB)
-            draw.text((cx - 8, height - bottom + 12), f"C{c}", fill=(30, 41, 59))
-        draw.text((20, height // 2 - 30), "Raw Count", fill=(30, 41, 59))
-        draw.text((width // 2 - 60, height - 35), "Triad Class (1 to 13)", fill=(30, 41, 59))
-        img.save(out_png)
-        print(f"[SAVED] Raw Census PNG   : {out_png}")
-    except Exception:
-        pass
-
-
-def make_null_distribution_chart(censusA, muA, sigmaA, deptA, R, out_svg, out_png):
-    """
-    Additional Insight Chart: Null Model Distribution for Class 13 (Dept 1).
-    Visually depicts the Bell Curve vs Real Count to explain the Z-score.
-    """
-    real = censusA[13]
-    m = muA[13]
-    s = sigmaA[13]
-    z = (real - m) / s
-
-    width, height = 900, 450
-    left, right, top, bottom = 80, 50, 80, 60
-    pw = width - left - right
-    ph = height - top - bottom
-
-    min_x = m - 3.5 * s
-    max_x = real + 20
-    def val_to_x(v):
-        return left + pw * ((v - min_x) / (max_x - min_x))
-
-    x_mean = val_to_x(m)
-    x_real = val_to_x(real)
-    y_base = top + ph - 20
-
-    # 1. SVG
-    svg = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" style="background:#ffffff; font-family:\'Segoe UI\', Roboto, Arial, sans-serif;">',
-        f'  <rect x="{left}" y="{top}" width="{pw}" height="{ph}" fill="#fcfcfd" stroke="#d1d5db" rx="4" />',
-        f'  <text x="{width/2}" y="36" text-anchor="middle" font-size="20" font-weight="700" fill="#1e293b">Null Model Distribution: Class 13 (Complete Reciprocal Clique)</text>',
-        f'  <text x="{width/2}" y="60" text-anchor="middle" font-size="13" fill="#64748b">Dept {deptA}: Expected Mean = {m:.1f} (std = {s:.1f}) vs. Real Observed = {real}  --&gt;  Z = +{z:.2f}</text>',
-    ]
-
-    pts = []
-    for step in range(100):
-        v = min_x + step * ((m + 3.5*s - min_x) / 100)
-        prob = math.exp(-0.5 * ((v - m)/s)**2)
-        x_pt = val_to_x(v)
-        y_pt = y_base - prob * (ph * 0.7)
-        pts.append(f"{x_pt:.1f},{y_pt:.1f}")
-
-    svg.append(f'  <polygon points="{val_to_x(min_x):.1f},{y_base} ' + ' '.join(pts) + f' {val_to_x(m + 3.5*s):.1f},{y_base}" fill="#93c5fd" opacity="0.6" stroke="#3b82f6" stroke-width="2" />')
-    svg.append(f'  <line x1="{x_mean:.1f}" y1="{y_base}" x2="{x_mean:.1f}" y2="{y_base - ph*0.75:.1f}" stroke="#1d4ed8" stroke-dasharray="4,3" stroke-width="2" />')
-    svg.append(f'  <text x="{x_mean:.1f}" y="{y_base - ph*0.78:.1f}" text-anchor="middle" font-size="12" font-weight="600" fill="#1d4ed8">Random Mean (μ = {m:.1f})</text>')
-
-    svg.append(f'  <line x1="{x_real:.1f}" y1="{y_base}" x2="{x_real:.1f}" y2="{top + 20}" stroke="#dc2626" stroke-width="3" />')
-    svg.append(f'  <circle cx="{x_real:.1f}" cy="{top + 20}" r="5" fill="#dc2626" />')
-    svg.append(f'  <text x="{x_real:.1f}" y="{top + 14}" text-anchor="middle" font-size="13" font-weight="700" fill="#dc2626">Real N(G) = {real} (Z = +{z:.2f})</text>')
-    svg.append(f'  <text x="{x_real:.1f}" y="{top + 35}" text-anchor="middle" font-size="11" font-weight="600" fill="#b91c1c">&gt;&gt; Highly Significant Motif &lt;&lt;</text>')
-
-    svg.append(f'  <line x1="{left}" y1="{y_base}" x2="{width-right}" y2="{y_base}" stroke="#334155" stroke-width="1.5" />')
-    svg.append(f'  <text x="{width/2}" y="{height-16}" text-anchor="middle" font-size="13" font-weight="600" fill="#334155">Count of Class 13 Triads</text>')
-    svg.append('</svg>')
-
-    with open(out_svg, "w", encoding="utf-8") as f:
-        f.write("\n".join(svg))
-    print(f"[SAVED] Null Distribution SVG: {out_svg}")
-
-    # 2. PNG
-    try:
-        from PIL import Image, ImageDraw
-        img = Image.new("RGB", (width, height), (255, 255, 255))
-        draw = ImageDraw.Draw(img)
-        draw.rectangle([(left, top), (width - right, height - bottom)], fill=(252, 252, 253), outline=(209, 213, 219))
-        draw.text((width // 2 - 200, 20), "Null Model Distribution: Class 13", fill=(30, 41, 59))
-        draw.text((width // 2 - 250, 45), f"Expected Mean = {m:.1f} vs. Real Observed = {real} (Z = +{z:.2f})", fill=(100, 116, 139))
-        draw.line([(x_mean, y_base), (x_mean, y_base - ph * 0.7)], fill=(29, 78, 216), width=2)
-        draw.text((x_mean - 60, y_base - ph * 0.75), f"Mean ({m:.1f})", fill=(29, 78, 216))
-        draw.line([(x_real, y_base), (x_real, top + 20)], fill=(220, 38, 38), width=3)
-        draw.text((x_real - 70, top + 15), f"Real N(G) = {real} (Z = +{z:.2f})", fill=(220, 38, 38))
-        draw.line([(left, y_base), (width - right, y_base)], fill=(51, 65, 85), width=2)
-        img.save(out_png)
-        print(f"[SAVED] Null Distribution PNG: {out_png}")
-    except Exception:
-        pass
 
 
 def save_summary_report(params, deptA, deptB, censusA, censusB, realA, muA, sigmaA, zA, motifA, realB, muB, sigmaB, zB, motifB, out_file):
@@ -669,14 +515,6 @@ def main():
     print("=" * 70)
     chart_path = os.path.join(OUTPUT_DIR, "motif_chart.png")
     make_chart(zA, zB, deptA, deptB, R, chart_path)
-
-    raw_svg = os.path.join(OUTPUT_DIR, "raw_census_chart.svg")
-    raw_png = os.path.join(OUTPUT_DIR, "raw_census_chart.png")
-    make_raw_census_chart(censusA, censusB, deptA, deptB, R, raw_svg, raw_png)
-
-    dist_svg = os.path.join(OUTPUT_DIR, "null_distribution_C13.svg")
-    dist_png = os.path.join(OUTPUT_DIR, "null_distribution_C13.png")
-    make_null_distribution_chart(censusA, muA, sigmaA, deptA, R, dist_svg, dist_png)
 
     summary_txt = os.path.join(OUTPUT_DIR, "results_summary.txt")
     save_summary_report(params, deptA, deptB, censusA, censusB, realA, muA, sigmaA, zA, motifA, realB, muB, sigmaB, zB, motifB, summary_txt)
